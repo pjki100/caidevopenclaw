@@ -1,5 +1,6 @@
 import path from "node:path";
 import { resolveAgentWorkspaceDir, resolveDefaultAgentId } from "../agents/agent-scope.js";
+import { normalizeProviderId } from "../agents/model-selection.js";
 import { CHANNEL_IDS, normalizeChatChannelId } from "../channels/registry.js";
 import {
   normalizePluginsConfig,
@@ -7,6 +8,7 @@ import {
   resolveMemorySlotDecision,
 } from "../plugins/config-state.js";
 import { loadPluginManifestRegistry } from "../plugins/manifest-registry.js";
+import { getActivePluginRegistry } from "../plugins/runtime.js";
 import { validateJsonSchemaValue } from "../plugins/schema-validator.js";
 import {
   hasAvatarUriScheme,
@@ -518,8 +520,17 @@ function validateConfigObjectWithPluginsBase(
       issues.push({ path, message: `unknown memorySearch provider: ${provider}` });
       return;
     }
-    // Reject unknown providers at config time - runtime will handle plugin validation
-    // This ensures typos like "my-custom-embedding-plugin" fail at config time
+    // Check if this is a loaded plugin embedding provider
+    const pluginRegistry = getActivePluginRegistry();
+    const isKnownPlugin = pluginRegistry?.providers.some(
+      (entry) =>
+        normalizeProviderId(entry.provider.id) === normalizeProviderId(provider) &&
+        entry.provider.routingCapabilities?.includes("embedding"),
+    );
+    if (isKnownPlugin) {
+      return; // Known plugin embedding provider - validate at runtime
+    }
+    // Reject unknown providers at config time
     issues.push({ path, message: `unknown memorySearch provider: ${provider}` });
   };
 
@@ -536,6 +547,16 @@ function validateConfigObjectWithPluginsBase(
     if (isTypo) {
       issues.push({ path, message: `unknown memorySearch fallback: ${fallback}` });
       return;
+    }
+    // Check if this is a loaded plugin embedding provider
+    const pluginRegistry = getActivePluginRegistry();
+    const isKnownPlugin = pluginRegistry?.providers.some(
+      (entry) =>
+        normalizeProviderId(entry.provider.id) === normalizeProviderId(fallback) &&
+        entry.provider.routingCapabilities?.includes("embedding"),
+    );
+    if (isKnownPlugin) {
+      return; // Known plugin embedding provider - validate at runtime
     }
     // Reject unknown fallbacks at config time
     issues.push({ path, message: `unknown memorySearch fallback: ${fallback}` });

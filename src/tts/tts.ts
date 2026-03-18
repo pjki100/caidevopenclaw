@@ -555,9 +555,15 @@ function resolveTtsProviderBaseUrl(
   cfg: OpenClawConfig,
   provider: string,
 ): string | undefined {
-  const configBaseUrl = config[provider as keyof typeof config] as { baseUrl?: string } | undefined;
-  if (configBaseUrl?.baseUrl) {
-    return configBaseUrl.baseUrl;
+  // Only look up from ResolvedTtsConfig for providers that have baseUrl
+  let configBaseUrl: string | undefined;
+  if (provider === "openai") {
+    configBaseUrl = config.openai.baseUrl;
+  } else if (provider === "elevenlabs") {
+    configBaseUrl = config.elevenlabs.baseUrl;
+  }
+  if (configBaseUrl) {
+    return configBaseUrl;
   }
   return cfg.models?.providers?.[provider]?.baseUrl;
 }
