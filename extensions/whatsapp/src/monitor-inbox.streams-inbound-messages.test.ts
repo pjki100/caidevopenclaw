@@ -8,6 +8,7 @@ import {
   getAuthDir,
   getSock,
   installWebMonitorInboxUnitTestHooks,
+  waitForInboxTurn,
 } from "./monitor-inbox.test-harness.js";
 
 describe("web monitor inbox", () => {
@@ -15,7 +16,7 @@ describe("web monitor inbox", () => {
   type InboxOnMessage = NonNullable<Parameters<typeof monitorWebInbox>[0]["onMessage"]>;
 
   async function tick() {
-    await new Promise((resolve) => setImmediate(resolve));
+    await waitForInboxTurn();
   }
 
   async function startInboxMonitor(onMessage: InboxOnMessage) {
