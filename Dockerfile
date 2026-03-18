@@ -27,9 +27,16 @@ ARG OPENCLAW_NODE_BOOKWORM_SLIM_DIGEST="sha256:e8e2e91b1378f83c5b2dd15f0247f3411
 FROM ${OPENCLAW_NODE_BOOKWORM_IMAGE} AS ext-deps
 ARG OPENCLAW_EXTENSIONS
 COPY extensions /tmp/extensions
-# Copy package.json for opted-in extensions so pnpm resolves their deps.
+# Copy package.json files so pnpm resolves extension deps.
+# - If OPENCLAW_EXTENSIONS is provided, include only that allowlist.
+# - If empty (default), include all bundled extensions to keep docker smoke
+#   builds resilient when upstream extension deps evolve.
 RUN mkdir -p /out && \
-    for ext in $OPENCLAW_EXTENSIONS; do \
+    selected_extensions="$OPENCLAW_EXTENSIONS"; \
+    if [ -z "$selected_extensions" ]; then \
+      selected_extensions="$(find /tmp/extensions -mindepth 1 -maxdepth 1 -type d -printf '%f ')"; \
+    fi; \
+    for ext in $selected_extensions; do \
       if [ -f "/tmp/extensions/$ext/package.json" ]; then \
         mkdir -p "/out/$ext" && \
         cp "/tmp/extensions/$ext/package.json" "/out/$ext/package.json"; \
