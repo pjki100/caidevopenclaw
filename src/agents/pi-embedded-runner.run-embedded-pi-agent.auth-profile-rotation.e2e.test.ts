@@ -794,10 +794,20 @@ describe("runEmbeddedPiAgent auth profile rotation", () => {
 
     const skipRecord = records.find(
       (record) =>
-        record["2"] === "auth profile openai:p1 overloaded — skipping cooldown (transient 529)",
+        record["2"] === "auth profile failure skipped" &&
+        record["1"] &&
+        typeof record["1"] === "object" &&
+        (record["1"] as Record<string, unknown>).event === "auth_profile_failure_skipped",
     );
 
     expect(skipRecord).toBeDefined();
+    expect((skipRecord as Record<string, unknown>)["1"]).toMatchObject({
+      event: "auth_profile_failure_skipped",
+      runId: "run:overloaded-logging",
+      profileId: safeProfileId,
+      provider: "openai",
+      reason: "overloaded",
+    });
   });
 
   it("rotates for overloaded prompt failures across auto-pinned profiles", async () => {

@@ -74,6 +74,7 @@ import { createFailoverDecisionLogger } from "./run/failover-observation.js";
 import type { RunEmbeddedPiAgentParams } from "./run/params.js";
 import { buildEmbeddedRunPayloads } from "./run/payloads.js";
 import { resolveAuthProfileFailureReason } from "./run/resolve-profile-failure-reason.js";
+import { logSkippedAuthProfileFailure } from "./run/skip-profile-failure-observation.js";
 import {
   truncateOversizedToolResultsInSession,
   sessionLikelyHasOversizedToolResults,
@@ -828,21 +829,30 @@ export async function runEmbeddedPiAgent(
       let autoCompactionCount = 0;
       let runLoopIterations = 0;
       let overloadFailoverAttempts = 0;
+      const maybeLogSkippedAuthProfileFailure = (failure: {
+        profileId?: string;
+        providerId: string;
+        reason: FailoverReason | null;
+      }) => {
+        const { profileId, providerId, reason } = failure;
+        if (!profileId || reason !== "overloaded") {
+          return;
+        }
+        logSkippedAuthProfileFailure({
+          runId: params.runId,
+          profileId,
+          provider: providerId,
+          reason,
+        });
+      };
       const maybeMarkAuthProfileFailure = async (failure: {
         profileId?: string;
         reason?: AuthProfileFailureReason | null;
-        rawReason?: FailoverReason | null;
         config?: RunEmbeddedPiAgentParams["config"];
         agentDir?: RunEmbeddedPiAgentParams["agentDir"];
       }) => {
-        const { profileId, reason, rawReason } = failure;
-        if (!profileId) {
-          return;
-        }
-        if (rawReason === "overloaded") {
-          log.warn(`auth profile ${profileId} overloaded — skipping cooldown (transient 529)`);
-        }
-        if (!reason || reason === "timeout" || reason === "overloaded") {
+        const { profileId, reason } = failure;
+        if (!profileId || !reason || reason === "timeout" || reason === "overloaded") {
           return;
         }
         await markAuthProfileFailure({
@@ -1381,10 +1391,14 @@ export async function runEmbeddedPiAgent(
               promptErrorDetails.reason ?? classifyFailoverReason(errorText);
             const promptProfileFailureReason =
               resolveAuthProfileFailureReason(promptFailoverReason);
+            maybeLogSkippedAuthProfileFailure({
+              profileId: lastProfileId,
+              providerId: provider,
+              reason: promptFailoverReason,
+            });
             await maybeMarkAuthProfileFailure({
               profileId: lastProfileId,
               reason: promptProfileFailureReason,
-              rawReason: promptFailoverReason,
             });
             const promptFailoverFailure =
               promptFailoverReason !== null || isFailoverErrorMessage(errorText);
@@ -1523,10 +1537,14 @@ export async function runEmbeddedPiAgent(
               // Skip cooldown for timeouts: a timeout is model/network-specific,
               // not an auth issue. Marking the profile would poison fallback models
               // on the same provider (e.g. gpt-5.3 timeout blocks gpt-5.2).
+              maybeLogSkippedAuthProfileFailure({
+                profileId: lastProfileId,
+                providerId: activeErrorContext.provider,
+                reason: timedOut ? "timeout" : assistantFailoverReason,
+              });
               await maybeMarkAuthProfileFailure({
                 profileId: lastProfileId,
                 reason,
-                rawReason: timedOut ? "timeout" : assistantFailoverReason,
               });
               if (timedOut && !isProbeSession) {
                 log.warn(`Profile ${lastProfileId} timed out. Trying next account...`);
