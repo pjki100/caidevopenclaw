@@ -6,11 +6,29 @@ import {
 } from "./command-gating.js";
 
 describe("resolveCommandAuthorizedFromAuthorizers", () => {
-  it("denies when useAccessGroups is enabled and no authorizer is configured", () => {
+  it("allows when useAccessGroups is enabled but no authorizer is configured (#49915)", () => {
+    // When no allowFrom list is configured (configured=false), treat as unrestricted.
+    // Previously this returned false, silently denying all commands in groups
+    // that had not explicitly set up an allowFrom list.
     expect(
       resolveCommandAuthorizedFromAuthorizers({
         useAccessGroups: true,
         authorizers: [{ configured: false, allowed: true }],
+      }),
+    ).toBe(true);
+    expect(
+      resolveCommandAuthorizedFromAuthorizers({
+        useAccessGroups: true,
+        authorizers: [{ configured: false, allowed: false }],
+      }),
+    ).toBe(true);
+  });
+
+  it("denies when useAccessGroups is enabled and a configured authorizer rejects", () => {
+    expect(
+      resolveCommandAuthorizedFromAuthorizers({
+        useAccessGroups: true,
+        authorizers: [{ configured: true, allowed: false }],
       }),
     ).toBe(false);
   });
