@@ -1,8 +1,8 @@
 import { DiscordError, RateLimitError, RequestClient, type RequestData } from "@buape/carbon";
+import { wrapFetchWithAbortSignal } from "openclaw/plugin-sdk/infra-runtime";
+import { danger } from "openclaw/plugin-sdk/runtime-env";
+import type { RuntimeEnv } from "openclaw/plugin-sdk/runtime-env";
 import { ProxyAgent, fetch as undiciFetch } from "undici";
-import { danger } from "../../../../src/globals.js";
-import { wrapFetchWithAbortSignal } from "../../../../src/infra/fetch.js";
-import type { RuntimeEnv } from "../../../../src/runtime.js";
 
 const discordRequestClientFetchPatched = Symbol.for("openclaw.discord.request-client.fetch");
 
