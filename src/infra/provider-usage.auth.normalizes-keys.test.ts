@@ -4,11 +4,13 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NON_ENV_SECRETREF_MARKER } from "../agents/model-auth-markers.js";
 
-const resolveProviderUsageAuthWithPluginMock = vi.fn(async () => null);
+const resolveProviderUsageAuthWithPluginMock = vi.fn<(params: unknown) => Promise<null>>(
+  async () => null,
+);
 
 vi.mock("../plugins/provider-runtime.js", () => ({
-  resolveProviderUsageAuthWithPlugin: (...args: unknown[]) =>
-    resolveProviderUsageAuthWithPluginMock(...args),
+  resolveProviderUsageAuthWithPlugin: (params: unknown) =>
+    resolveProviderUsageAuthWithPluginMock(params),
 }));
 
 let resolveProviderAuths: typeof import("./provider-usage.auth.js").resolveProviderAuths;
