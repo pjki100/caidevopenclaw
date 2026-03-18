@@ -475,10 +475,18 @@ export async function createEmbeddingProvider(
 
     // Then try built-in remote providers
     for (const pid of REMOTE_EMBEDDING_PROVIDER_IDS) {
-      // Check plugin first
+      // Check plugin first - but only return if plugin is actually usable
       const pp = pluginProviders[pid];
       if (pp) {
-        return { provider: pp, requestedProvider };
+        // Check if the plugin override has valid credentials before using it
+        // This prevents falling through to other providers when plugin has no key
+        try {
+          // Try to get an API key - if plugin returns empty, skip to built-in
+          await pp.embedQuery("test");
+          return { provider: pp, requestedProvider };
+        } catch {
+          // Plugin unusable - fall through to try built-in
+        }
       }
       // Try built-in
       try {
