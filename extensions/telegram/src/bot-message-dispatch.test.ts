@@ -18,8 +18,13 @@ vi.mock("./draft-stream.js", () => ({
   createTelegramDraftStream,
 }));
 
-vi.mock("../../../src/auto-reply/reply/provider-dispatcher.js", () => ({
-  dispatchReplyWithBufferedBlockDispatcher,
+vi.mock("./bot-deps.js", () => ({
+  defaultTelegramBotDeps: {
+    dispatchReplyWithBufferedBlockDispatcher: (...args: unknown[]) =>
+      dispatchReplyWithBufferedBlockDispatcher(
+        ...(args as Parameters<typeof dispatchReplyWithBufferedBlockDispatcher>),
+      ),
+  },
 }));
 
 vi.mock("./bot/delivery.js", () => ({
@@ -28,10 +33,24 @@ vi.mock("./bot/delivery.js", () => ({
 
 vi.mock("./send.js", () => ({
   editMessageTelegram,
+  // Stubs for modules transitively loaded via openclaw/plugin-sdk/reply-runtime →
+  // dispatch.ts → commands-approve.ts → telegram.ts → runtime-api.ts → send.js.
+  createForumTopicTelegram: vi.fn(),
+  deleteMessageTelegram: vi.fn(),
+  editForumTopicTelegram: vi.fn(),
+  editMessageReplyMarkupTelegram: vi.fn(),
+  pinMessageTelegram: vi.fn(),
+  reactMessageTelegram: vi.fn(),
+  renameForumTopicTelegram: vi.fn(),
+  sendMessageTelegram: vi.fn(),
+  sendPollTelegram: vi.fn(),
+  sendStickerTelegram: vi.fn(),
+  sendTypingTelegram: vi.fn(),
+  unpinMessageTelegram: vi.fn(),
 }));
 
-vi.mock("../../../src/config/sessions.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../../src/config/sessions.js")>();
+vi.mock("openclaw/plugin-sdk/config-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("openclaw/plugin-sdk/config-runtime")>();
   return {
     ...actual,
     loadSessionStore,

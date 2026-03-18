@@ -102,7 +102,23 @@ vi.mock("openclaw/plugin-sdk/config-runtime", async (importOriginal) => {
   };
 });
 
-vi.mock("openclaw/plugin-sdk/conversation-runtime", () => getPairingStoreMocks());
+// Mock the source pairing-store so readStoreAllowFromForDmPolicy (in security-runtime)
+// picks up the test mocks instead of doing real filesystem I/O.
+vi.mock("../../../src/pairing/pairing-store.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../src/pairing/pairing-store.js")>();
+  return {
+    ...actual,
+    ...getPairingStoreMocks(),
+  };
+});
+
+vi.mock("openclaw/plugin-sdk/conversation-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("openclaw/plugin-sdk/conversation-runtime")>();
+  return {
+    ...actual,
+    ...getPairingStoreMocks(),
+  };
+});
 
 vi.mock("./session.js", () => ({
   createWaSocket: vi.fn().mockResolvedValue(sock),
