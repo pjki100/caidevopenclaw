@@ -739,7 +739,7 @@ describe("runEmbeddedPiAgent auth profile rotation", () => {
       runId: "run:overloaded-rotation",
     });
     expect(typeof usageStats["openai:p2"]?.lastUsed).toBe("number");
-    expect(typeof usageStats["openai:p1"]?.cooldownUntil).toBe("number");
+    expect(usageStats["openai:p1"]?.cooldownUntil).toBeUndefined();
     expect(computeBackoffMock).toHaveBeenCalledTimes(1);
     expect(computeBackoffMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -792,19 +792,20 @@ describe("runEmbeddedPiAgent auth profile rotation", () => {
       rawErrorPreview: expect.stringContaining('"request_id":"sha256:'),
     });
 
-    const stateRecord = records.find(
+    const skipRecord = records.find(
       (record) =>
-        record["2"] === "auth profile failure state updated" &&
+        record["2"] === "auth profile failure skipped" &&
         record["1"] &&
         typeof record["1"] === "object" &&
-        (record["1"] as Record<string, unknown>).profileId === safeProfileId,
+        (record["1"] as Record<string, unknown>).event === "auth_profile_failure_skipped",
     );
 
-    expect(stateRecord).toBeDefined();
-    expect((stateRecord as Record<string, unknown>)["1"]).toMatchObject({
-      event: "auth_profile_failure_state_updated",
+    expect(skipRecord).toBeDefined();
+    expect((skipRecord as Record<string, unknown>)["1"]).toMatchObject({
+      event: "auth_profile_failure_skipped",
       runId: "run:overloaded-logging",
       profileId: safeProfileId,
+      provider: "openai",
       reason: "overloaded",
     });
   });
@@ -816,7 +817,7 @@ describe("runEmbeddedPiAgent auth profile rotation", () => {
       runId: "run:overloaded-prompt-rotation",
     });
     expect(typeof usageStats["openai:p2"]?.lastUsed).toBe("number");
-    expect(typeof usageStats["openai:p1"]?.cooldownUntil).toBe("number");
+    expect(usageStats["openai:p1"]?.cooldownUntil).toBeUndefined();
     expect(computeBackoffMock).toHaveBeenCalledTimes(1);
     expect(computeBackoffMock).toHaveBeenCalledWith(
       expect.objectContaining({
