@@ -739,7 +739,7 @@ describe("runEmbeddedPiAgent auth profile rotation", () => {
       runId: "run:overloaded-rotation",
     });
     expect(typeof usageStats["openai:p2"]?.lastUsed).toBe("number");
-    expect(typeof usageStats["openai:p1"]?.cooldownUntil).toBe("number");
+    expect(usageStats["openai:p1"]?.cooldownUntil).toBeUndefined();
     expect(computeBackoffMock).toHaveBeenCalledTimes(1);
     expect(computeBackoffMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -792,21 +792,12 @@ describe("runEmbeddedPiAgent auth profile rotation", () => {
       rawErrorPreview: expect.stringContaining('"request_id":"sha256:'),
     });
 
-    const stateRecord = records.find(
+    const skipRecord = records.find(
       (record) =>
-        record["2"] === "auth profile failure state updated" &&
-        record["1"] &&
-        typeof record["1"] === "object" &&
-        (record["1"] as Record<string, unknown>).profileId === safeProfileId,
+        record["2"] === "auth profile openai:p1 overloaded — skipping cooldown (transient 529)",
     );
 
-    expect(stateRecord).toBeDefined();
-    expect((stateRecord as Record<string, unknown>)["1"]).toMatchObject({
-      event: "auth_profile_failure_state_updated",
-      runId: "run:overloaded-logging",
-      profileId: safeProfileId,
-      reason: "overloaded",
-    });
+    expect(skipRecord).toBeDefined();
   });
 
   it("rotates for overloaded prompt failures across auto-pinned profiles", async () => {
@@ -816,7 +807,7 @@ describe("runEmbeddedPiAgent auth profile rotation", () => {
       runId: "run:overloaded-prompt-rotation",
     });
     expect(typeof usageStats["openai:p2"]?.lastUsed).toBe("number");
-    expect(typeof usageStats["openai:p1"]?.cooldownUntil).toBe("number");
+    expect(usageStats["openai:p1"]?.cooldownUntil).toBeUndefined();
     expect(computeBackoffMock).toHaveBeenCalledTimes(1);
     expect(computeBackoffMock).toHaveBeenCalledWith(
       expect.objectContaining({

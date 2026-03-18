@@ -831,14 +831,18 @@ export async function runEmbeddedPiAgent(
       const maybeMarkAuthProfileFailure = async (failure: {
         profileId?: string;
         reason?: AuthProfileFailureReason | null;
+        rawReason?: FailoverReason | null;
         config?: RunEmbeddedPiAgentParams["config"];
         agentDir?: RunEmbeddedPiAgentParams["agentDir"];
       }) => {
-        const { profileId, reason } = failure;
-        if (!profileId || !reason || reason === "timeout" || reason === "overloaded") {
-          if (reason === "overloaded") {
-            log.warn(`auth profile ${profileId} overloaded — skipping cooldown (transient 529)`);
-          }
+        const { profileId, reason, rawReason } = failure;
+        if (!profileId) {
+          return;
+        }
+        if (rawReason === "overloaded") {
+          log.warn(`auth profile ${profileId} overloaded — skipping cooldown (transient 529)`);
+        }
+        if (!reason || reason === "timeout" || reason === "overloaded") {
           return;
         }
         await markAuthProfileFailure({
@@ -1380,6 +1384,7 @@ export async function runEmbeddedPiAgent(
             await maybeMarkAuthProfileFailure({
               profileId: lastProfileId,
               reason: promptProfileFailureReason,
+              rawReason: promptFailoverReason,
             });
             const promptFailoverFailure =
               promptFailoverReason !== null || isFailoverErrorMessage(errorText);
@@ -1521,6 +1526,7 @@ export async function runEmbeddedPiAgent(
               await maybeMarkAuthProfileFailure({
                 profileId: lastProfileId,
                 reason,
+                rawReason: timedOut ? "timeout" : assistantFailoverReason,
               });
               if (timedOut && !isProbeSession) {
                 log.warn(`Profile ${lastProfileId} timed out. Trying next account...`);
