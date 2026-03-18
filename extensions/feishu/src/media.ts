@@ -236,17 +236,87 @@ export async function downloadMessageResourceFeishu(params: {
   }
   const { client } = createConfiguredFeishuMediaClient({ cfg, accountId });
 
-  const response = await client.im.messageResource.get({
-    path: { message_id: messageId, file_key: normalizedFileKey },
-    params: { type },
-  });
+  const doDownload = async (downloadType: "image" | "file" | "media") => {
+    const response = await client.im.messageResource.get({
+      path: { message_id: messageId, file_key: normalizedFileKey },
+      params: { type: downloadType as "image" | "file" },
+    });
 
-  const buffer = await readFeishuResponseBuffer({
-    response,
-    tmpDirPrefix: "openclaw-feishu-resource-",
-    errorPrefix: "Feishu message resource download failed",
-  });
-  return { buffer, ...extractFeishuDownloadMetadata(response) };
+    const buffer = await readFeishuResponseBuffer({
+      response,
+      tmpDirPrefix: "openclaw-feishu-resource-",
+      errorPrefix: "Feishu message resource download failed",
+    });
+    return { buffer, ...extractFeishuDownloadMetadata(response) };
+  };
+
+  try {
+    return await doDownload(type);
+  } catch (err) {
+    // iOS sends videos via photo library as "file" type messages, but Feishu's
+    // CDN may return 5xx for these when using the file endpoint. The same
+    // content is accessible via the "media" endpoint (used for video messages).
+    if (type === "file" && isFeishuServerError(err)) {
+      console.warn(
+        `[feishu] file download returned server error for message ${messageId}, retrying with type=media`,
+      );
+      return await doDownload("media");
+    }
+    throw err;
+  }
+}
+
+/** Check if an error looks like a Feishu server-side error (5xx / code >= 500). */
+function isFeishuServerError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const msg = err.message;
+  // Feishu SDK wraps HTTP errors with status codes or error codes in the message
+  if (/\b5\d{2}\b/.test(msg)) return true;
+  // Also check for common server error phrases
+  if (/bad gateway|service unavailable|internal server error|gateway timeout/i.test(msg))
+    return true;
+  // Check for numeric error codes from Feishu API (code field >= 500 is uncommon
+  // but we check status-like patterns)
+  const errAny = err as Record<string, unknown>;
+  const status = errAny.status ?? errAny.statusCode ?? errAny.httpStatus;
+  if (typeof status === "number" && status >= 500) return true;
+  return false;
+}
+
+const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".avi", ".mkv", ".webm", ".flv", ".wmv", ".m4v"]);
+
+/**
+ * Detect whether a file-type message is likely a video based on metadata.
+ *
+ * iOS photo library sends videos as "file" messages instead of "video".
+ * These can be identified by the presence of both `duration` and `image_key`
+ * (thumbnail) in the message content, or by a video file extension.
+ *
+ * When this returns true, callers should use `type: "media"` instead of
+ * `type: "file"` for the download endpoint to avoid potential 5xx errors.
+ */
+export function isLikelyVideoFile(content: Record<string, unknown>): boolean {
+  // Video messages have both duration (playback length) and image_key (thumbnail)
+  if (
+    typeof content.duration === "number" &&
+    content.duration > 0 &&
+    typeof content.image_key === "string" &&
+    content.image_key.length > 0
+  ) {
+    return true;
+  }
+  // Check file extension as fallback
+  const fileName =
+    typeof content.file_name === "string"
+      ? content.file_name
+      : typeof content.fileName === "string"
+        ? content.fileName
+        : "";
+  if (fileName) {
+    const ext = path.extname(fileName).toLowerCase();
+    if (VIDEO_EXTENSIONS.has(ext)) return true;
+  }
+  return false;
 }
 
 export type UploadImageResult = {
