@@ -133,9 +133,10 @@ export function buildMediaUnderstandingRegistry(
 
 // Async variant reserved for future lazy plugin loading
 export async function buildMediaUnderstandingRegistryAsync(
+  cfg: OpenClawConfig,
   overrides?: Record<string, MediaUnderstandingProvider>,
 ): Promise<Map<string, MediaUnderstandingProvider>> {
-  return buildMediaUnderstandingRegistry(overrides);
+  return buildMediaUnderstandingRegistry(overrides, cfg);
 }
 
 export function getMediaUnderstandingProvider(
