@@ -6,6 +6,7 @@ import {
   getAuthDir,
   getSock,
   installWebMonitorInboxUnitTestHooks,
+  waitForInboxTurn,
 } from "./monitor-inbox.test-harness.js";
 
 describe("append upsert handling (#20952)", () => {
@@ -13,7 +14,7 @@ describe("append upsert handling (#20952)", () => {
   type InboxOnMessage = NonNullable<Parameters<typeof monitorWebInbox>[0]["onMessage"]>;
 
   async function tick() {
-    await new Promise((resolve) => setImmediate(resolve));
+    await waitForInboxTurn();
   }
 
   async function startInboxMonitor(onMessage: InboxOnMessage) {
