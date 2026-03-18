@@ -288,7 +288,7 @@ export function normalizeRegisteredProvider(params: {
     envVars: _ignoredEnvVars,
     catalog: _ignoredCatalog,
     discovery: _ignoredDiscovery,
-    routingCapabilities: _ignoredRoutingCapabilities,
+    routingCapabilities: _routingCapabilities,
     ...restProvider
   } = params.provider;
   // Map legacy `capabilities` field to `routingCapabilities` for compatibility
@@ -297,8 +297,7 @@ export function normalizeRegisteredProvider(params: {
     ...restProvider,
     id,
     label: normalizeText(params.provider.label) ?? id,
-    routingCapabilities:
-      params.provider.routingCapabilities ?? (legacyCaps as ProviderCapability[]),
+    routingCapabilities: _routingCapabilities ?? (legacyCaps as ProviderCapability[]),
     ...(docsPath ? { docsPath } : {}),
     ...(aliases ? { aliases } : {}),
     ...(deprecatedProfileIds ? { deprecatedProfileIds } : {}),

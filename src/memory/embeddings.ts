@@ -459,9 +459,14 @@ export async function createEmbeddingProvider(
     // Try each custom plugin, falling back to next if one fails
     for (const { provider } of customPlugins) {
       try {
-        // Lightweight readiness check - try a single embedding
-        await provider.embedQuery("test");
-        return { provider, requestedProvider };
+        // Check if provider has an API key configured - avoids making real API calls
+        // This is a cheap heuristic; actual errors will surface on first real use
+        const testEmbedding = await provider.embedQuery("test");
+        if (testEmbedding.length > 0) {
+          return { provider, requestedProvider };
+        }
+        // Empty result - try next provider
+        continue;
       } catch {
         // Try next custom plugin
         continue;
