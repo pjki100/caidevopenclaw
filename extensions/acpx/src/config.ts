@@ -79,6 +79,7 @@ export type AcpxPluginConfig = {
   command?: string;
   expectedVersion?: string;
   cwd?: string;
+  agentCommand?: string;
   permissionMode?: AcpxPermissionMode;
   nonInteractivePermissions?: AcpxNonInteractivePermissionPolicy;
   strictWindowsCmdWrapper?: boolean;
@@ -94,6 +95,7 @@ export type ResolvedAcpxPluginConfig = {
   stripProviderAuthEnvVars: boolean;
   installCommand: string;
   cwd: string;
+  agentCommand?: string;
   permissionMode: AcpxPermissionMode;
   nonInteractivePermissions: AcpxNonInteractivePermissionPolicy;
   strictWindowsCmdWrapper: boolean;
@@ -166,6 +168,7 @@ function parseAcpxPluginConfig(value: unknown): ParseResult {
     "command",
     "expectedVersion",
     "cwd",
+    "agentCommand",
     "permissionMode",
     "nonInteractivePermissions",
     "strictWindowsCmdWrapper",
@@ -195,6 +198,14 @@ function parseAcpxPluginConfig(value: unknown): ParseResult {
   const cwd = value.cwd;
   if (cwd !== undefined && (typeof cwd !== "string" || cwd.trim() === "")) {
     return { ok: false, message: "cwd must be a non-empty string" };
+  }
+
+  const agentCommand = value.agentCommand;
+  if (
+    agentCommand !== undefined &&
+    (typeof agentCommand !== "string" || agentCommand.trim() === "")
+  ) {
+    return { ok: false, message: "agentCommand must be a non-empty string" };
   }
 
   const permissionMode = value.permissionMode;
@@ -264,6 +275,7 @@ function parseAcpxPluginConfig(value: unknown): ParseResult {
       command: typeof command === "string" ? command.trim() : undefined,
       expectedVersion: typeof expectedVersion === "string" ? expectedVersion.trim() : undefined,
       cwd: typeof cwd === "string" ? cwd.trim() : undefined,
+      agentCommand: typeof agentCommand === "string" ? agentCommand.trim() : undefined,
       permissionMode: typeof permissionMode === "string" ? permissionMode : undefined,
       nonInteractivePermissions:
         typeof nonInteractivePermissions === "string" ? nonInteractivePermissions : undefined,
@@ -315,6 +327,7 @@ export function createAcpxPluginConfigSchema(): OpenClawPluginConfigSchema {
         command: { type: "string" },
         expectedVersion: { type: "string" },
         cwd: { type: "string" },
+        agentCommand: { type: "string" },
         permissionMode: {
           type: "string",
           enum: [...ACPX_PERMISSION_MODES],
@@ -377,7 +390,10 @@ export function resolveAcpxPluginConfig(params: {
     workspaceDir: params.workspaceDir,
   });
   const allowPluginLocalInstall = command === ACPX_BUNDLED_BIN;
-  const stripProviderAuthEnvVars = command === ACPX_BUNDLED_BIN;
+  // Strip provider auth env vars only when using the bundled acpx binary AND no
+  // custom agentCommand is set. A custom agentCommand is a third-party process
+  // that may rely on env vars like OPENAI_API_KEY for its own auth.
+  const stripProviderAuthEnvVars = command === ACPX_BUNDLED_BIN && !normalized.agentCommand;
   const configuredExpectedVersion = normalized.expectedVersion;
   const expectedVersion =
     configuredExpectedVersion === ACPX_VERSION_ANY
@@ -392,6 +408,7 @@ export function resolveAcpxPluginConfig(params: {
     stripProviderAuthEnvVars,
     installCommand,
     cwd,
+    agentCommand: normalized.agentCommand || undefined,
     permissionMode: normalized.permissionMode ?? DEFAULT_PERMISSION_MODE,
     nonInteractivePermissions:
       normalized.nonInteractivePermissions ?? DEFAULT_NON_INTERACTIVE_POLICY,
