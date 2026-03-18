@@ -130,12 +130,17 @@ describe("runCronIsolatedAgentTurn — delivery failure does not mark job as err
   });
 
   it("returns status error when delivery was aborted even with best-effort", async () => {
+    // Abort the signal *during delivery* (not before the agent run) so the
+    // run reaches the delivery-phase isAborted() guard in run.ts rather than
+    // exiting early from the runPrompt abort check.  Fixes P2 review thread.
+    const ac = new AbortController();
+
     mockRunCronFallbackPassthrough();
     setupDeliveryRequested();
-    deliverOutboundPayloads.mockRejectedValueOnce(new Error("aborted: timeout"));
-
-    const ac = new AbortController();
-    ac.abort("timeout");
+    deliverOutboundPayloads.mockImplementationOnce(async () => {
+      ac.abort("timeout");
+      throw new Error("aborted: timeout");
+    });
 
     const result = await runCronIsolatedAgentTurn(
       makeIsolatedAgentTurnParams({
