@@ -478,13 +478,20 @@ function validateConfigObjectWithPluginsBase(
   const knownMemoryFallbacks = new Set([...knownMemoryProviders].filter((p) => p !== "auto"));
   knownMemoryFallbacks.add("none");
 
-  const validateMemorySearchProvider = (provider: string | undefined, _path: string) => {
+  const validateMemorySearchProvider = (provider: string | undefined, path: string) => {
     if (typeof provider !== "string") {
       return;
     }
-    // Only validate against known built-in providers
-    // Plugin provider validation happens at runtime when plugins are loaded
+    // Validate against known built-in providers
     if (knownMemoryProviders.has(provider)) {
+      return;
+    }
+    // Check for typos of known providers - reject obvious misspellings
+    const isTypo = [...knownMemoryProviders].some(
+      (known) => known !== "auto" && provider.toLowerCase().includes(known.toLowerCase()),
+    );
+    if (isTypo) {
+      issues.push({ path, message: `unknown memorySearch provider: ${provider}` });
       return;
     }
     // Allow any other string - could be a plugin provider validated at runtime
@@ -492,13 +499,20 @@ function validateConfigObjectWithPluginsBase(
     return;
   };
 
-  const validateMemorySearchFallback = (fallback: string | undefined, _path: string) => {
+  const validateMemorySearchFallback = (fallback: string | undefined, path: string) => {
     if (typeof fallback !== "string") {
       return;
     }
-    // Only validate against known built-in fallbacks
-    // Plugin provider fallback validation happens at runtime
+    // Validate against known built-in fallbacks
     if (knownMemoryFallbacks.has(fallback)) {
+      return;
+    }
+    // Check for typos of known fallbacks
+    const isTypo = [...knownMemoryFallbacks].some((known) =>
+      fallback.toLowerCase().includes(known.toLowerCase()),
+    );
+    if (isTypo) {
+      issues.push({ path, message: `unknown memorySearch fallback: ${fallback}` });
       return;
     }
     // Allow any other string - could be a plugin provider validated at runtime
