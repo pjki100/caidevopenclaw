@@ -1,13 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as onboardHelpers from "../../../src/commands/onboard-helpers.js";
-import * as execModule from "../../../src/process/exec.js";
 import * as clientModule from "./client.js";
 import { probeIMessage } from "./probe.js";
 
+const { runCommandWithTimeout } = vi.hoisted(() => ({
+  runCommandWithTimeout: vi.fn(),
+}));
+const { detectBinary } = vi.hoisted(() => ({
+  detectBinary: vi.fn(),
+}));
+
+vi.mock("openclaw/plugin-sdk/process-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("openclaw/plugin-sdk/process-runtime")>();
+  return { ...actual, runCommandWithTimeout };
+});
+vi.mock("openclaw/plugin-sdk/setup", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("openclaw/plugin-sdk/setup")>();
+  return { ...actual, detectBinary };
+});
+
 beforeEach(() => {
   vi.restoreAllMocks();
-  vi.spyOn(onboardHelpers, "detectBinary").mockResolvedValue(true);
-  vi.spyOn(execModule, "runCommandWithTimeout").mockResolvedValue({
+  detectBinary.mockResolvedValue(true);
+  runCommandWithTimeout.mockResolvedValue({
     stdout: "",
     stderr: 'unknown command "rpc" for "imsg"',
     code: 1,
