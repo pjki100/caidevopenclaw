@@ -456,21 +456,10 @@ export async function createEmbeddingProvider(
         customPlugins.push({ id: pid, provider: pp });
       }
     }
-    // Try each custom plugin, falling back to next if one fails
-    for (const { provider } of customPlugins) {
-      try {
-        // Check if provider has an API key configured - avoids making real API calls
-        // This is a cheap heuristic; actual errors will surface on first real use
-        const testEmbedding = await provider.embedQuery("test");
-        if (testEmbedding.length > 0) {
-          return { provider, requestedProvider };
-        }
-        // Empty result - try next provider
-        continue;
-      } catch {
-        // Try next custom plugin
-        continue;
-      }
+    // Return first custom plugin - actual usability checked at runtime, not config time
+    // This avoids making real API calls during provider initialization
+    if (customPlugins.length > 0) {
+      return { provider: customPlugins[0].provider, requestedProvider };
     }
 
     // Then try built-in remote providers
@@ -478,15 +467,7 @@ export async function createEmbeddingProvider(
       // Check plugin first - but only return if plugin is actually usable
       const pp = pluginProviders[pid];
       if (pp) {
-        // Check if the plugin override has valid credentials before using it
-        // This prevents falling through to other providers when plugin has no key
-        try {
-          // Try to get an API key - if plugin returns empty, skip to built-in
-          await pp.embedQuery("test");
-          return { provider: pp, requestedProvider };
-        } catch {
-          // Plugin unusable - fall through to try built-in
-        }
+        return { provider: pp, requestedProvider };
       }
       // Try built-in
       try {

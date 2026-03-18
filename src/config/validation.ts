@@ -478,7 +478,7 @@ function validateConfigObjectWithPluginsBase(
   const knownMemoryFallbacks = new Set([...knownMemoryProviders].filter((p) => p !== "auto"));
   knownMemoryFallbacks.add("none");
 
-  const validateMemorySearchProvider = (provider: string | undefined, path: string) => {
+  const validateMemorySearchProvider = (provider: string | undefined, _path: string) => {
     if (typeof provider !== "string") {
       return;
     }
@@ -487,11 +487,12 @@ function validateConfigObjectWithPluginsBase(
     if (knownMemoryProviders.has(provider)) {
       return;
     }
-    // Note: Custom plugin provider IDs are validated at runtime
-    issues.push({ path, message: `unknown memorySearch provider: ${provider}` });
+    // Allow any other string - could be a plugin provider validated at runtime
+    // This avoids rejecting valid plugin IDs at config time
+    return;
   };
 
-  const validateMemorySearchFallback = (fallback: string | undefined, path: string) => {
+  const validateMemorySearchFallback = (fallback: string | undefined, _path: string) => {
     if (typeof fallback !== "string") {
       return;
     }
@@ -500,7 +501,8 @@ function validateConfigObjectWithPluginsBase(
     if (knownMemoryFallbacks.has(fallback)) {
       return;
     }
-    issues.push({ path, message: `unknown memorySearch fallback: ${fallback}` });
+    // Allow any other string - could be a plugin provider validated at runtime
+    return;
   };
 
   const defaultMemorySearch = config.agents?.defaults?.memorySearch;
