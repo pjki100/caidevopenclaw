@@ -283,6 +283,42 @@ function isFeishuServerError(err: unknown): boolean {
   return false;
 }
 
+const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".avi", ".mkv", ".webm", ".flv", ".wmv", ".m4v"]);
+
+/**
+ * Detect whether a file-type message is likely a video based on metadata.
+ *
+ * iOS photo library sends videos as "file" messages instead of "video".
+ * These can be identified by the presence of both `duration` and `image_key`
+ * (thumbnail) in the message content, or by a video file extension.
+ *
+ * When this returns true, callers should use `type: "media"` instead of
+ * `type: "file"` for the download endpoint to avoid potential 5xx errors.
+ */
+export function isLikelyVideoFile(content: Record<string, unknown>): boolean {
+  // Video messages have both duration (playback length) and image_key (thumbnail)
+  if (
+    typeof content.duration === "number" &&
+    content.duration > 0 &&
+    typeof content.image_key === "string" &&
+    content.image_key.length > 0
+  ) {
+    return true;
+  }
+  // Check file extension as fallback
+  const fileName =
+    typeof content.file_name === "string"
+      ? content.file_name
+      : typeof content.fileName === "string"
+        ? content.fileName
+        : "";
+  if (fileName) {
+    const ext = path.extname(fileName).toLowerCase();
+    if (VIDEO_EXTENSIONS.has(ext)) return true;
+  }
+  return false;
+}
+
 export type UploadImageResult = {
   imageKey: string;
 };
