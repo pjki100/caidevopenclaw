@@ -488,9 +488,9 @@ export function loadGatewayPlugins(params: {
   setSharedPluginRuntimeOptions({
     subagent: gatewaySubagentRuntime,
   });
-  primeConfiguredBindingRegistry({ cfg: params.cfg });
   let pluginRegistry;
   try {
+    primeConfiguredBindingRegistry({ cfg: params.cfg });
     pluginRegistry = loadOpenClawPlugins({
       config: params.cfg,
       workspaceDir: params.workspaceDir,
