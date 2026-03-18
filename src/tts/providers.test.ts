@@ -10,7 +10,7 @@ vi.mock("../plugins/runtime.js", () => ({
   getPluginProvidersByCapability: vi.fn((capabilityFilter, mapper) => {
     const pluginProvider = {
       id: "test",
-      capabilities: ["tts"],
+      routingCapabilities: ["tts"],
       textToSpeech: async () => ({ audio: Buffer.from("plugin"), mime: "audio/mp3" }),
     };
     const mapped = mapper(pluginProvider);

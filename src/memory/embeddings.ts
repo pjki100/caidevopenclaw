@@ -6,6 +6,7 @@ import type { OpenClawConfig } from "../config/config.js";
 import type { SecretInput } from "../config/types.secrets.js";
 import { formatErrorMessage } from "../infra/errors.js";
 import { resolveProxyFetchFromEnv } from "../infra/net/proxy-fetch.js";
+import { loadOpenClawPlugins } from "../plugins/loader.js";
 import { getPluginProvidersByCapability, type PluginProviderEntry } from "../plugins/runtime.js";
 import { resolveUserPath } from "../utils.js";
 import type { EmbeddingInput } from "./embedding-inputs.js";
@@ -391,6 +392,9 @@ export async function createEmbeddingProvider(
 ): Promise<EmbeddingProviderResult> {
   const requestedProvider = options.provider;
   const fallback = options.fallback;
+
+  // Ensure plugins are loaded before resolving embedding providers
+  loadOpenClawPlugins({ config: options.config });
 
   const pluginProviders = getPluginEmbeddingProvidersSync(options);
   const normalizedRequested = normalizeProviderId(requestedProvider);
