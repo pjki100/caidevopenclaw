@@ -43,19 +43,7 @@ const bundledExtensionSubpathLoaders = pluginSdkSubpaths.map((id: string) => ({
   load: () => importPluginSdkSubpath(`openclaw/plugin-sdk/${id}`),
 }));
 
-const trimmedLegacyExtensionSubpaths = [
-  "copilot-proxy",
-  "device-pair",
-  "diagnostics-otel",
-  "diffs",
-  "llm-task",
-  "memory-lancedb",
-  "open-prose",
-  "phone-control",
-  "qwen-portal-auth",
-  "talk-voice",
-  "thread-ownership",
-] as const;
+const trimmedLegacyExtensionSubpaths = [] as const;
 
 const asExports = (mod: object) => mod as Record<string, unknown>;
 const ircSdk = await import("openclaw/plugin-sdk/irc");

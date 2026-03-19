@@ -1,5 +1,5 @@
 // Avoid routing a core ACP helper back through the Feishu plugin-sdk seam.
-import { buildFeishuConversationId } from "../../../../extensions/feishu/src/conversation-id.js";
+import { buildFeishuConversationId } from "../../../../extensions/feishu/api.js";
 import {
   buildTelegramTopicConversationId,
   normalizeConversationText,
