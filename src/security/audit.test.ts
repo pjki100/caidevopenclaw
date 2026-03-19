@@ -3423,6 +3423,24 @@ description: test skill
         },
       },
       {
+        name: "includes workspaceOnly guidance for both global and agent-level overrides",
+        cfg: {
+          channels: { whatsapp: { groupPolicy: "open" } },
+          tools: {
+            elevated: { enabled: false },
+            profile: "coding",
+          },
+        } satisfies OpenClawConfig,
+        assert: (res: SecurityAuditReport) => {
+          const finding = res.findings.find(
+            (f) => f.checkId === "security.exposure.open_groups_with_runtime_or_fs",
+          );
+          expect(finding, "expected open_groups_with_runtime_or_fs finding to exist").toBeDefined();
+          expect(finding?.remediation).toContain("tools.fs.workspaceOnly=true");
+          expect(finding?.remediation).toContain("agent-level overrides");
+        },
+      },
+      {
         name: "warns when config heuristics suggest a likely multi-user setup",
         cfg: {
           channels: {
@@ -3473,6 +3491,32 @@ description: test skill
         testCase.assert(res);
       }),
     );
+  });
+
+  it("does not imply the global workspaceOnly setting alone fixes agent overrides", async () => {
+    const res = await audit({
+      channels: { whatsapp: { groupPolicy: "open" } },
+      tools: {
+        elevated: { enabled: false },
+        profile: "coding",
+      },
+      agents: {
+        list: [
+          {
+            id: "worker",
+            tools: {
+              fs: { workspaceOnly: false },
+            },
+          },
+        ],
+      },
+    });
+    const finding = res.findings.find(
+      (f) => f.checkId === "security.exposure.open_groups_with_runtime_or_fs",
+    );
+    expect(finding, "expected open_groups_with_runtime_or_fs finding to exist").toBeDefined();
+    expect(finding?.remediation).toContain("agents.list[].tools.fs.workspaceOnly");
+    expect(finding?.remediation).not.toContain("openclaw config set tools.fs.workspaceOnly true");
   });
 
   describe("maybeProbeGateway auth selection", () => {
