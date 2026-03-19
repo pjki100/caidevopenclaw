@@ -10,8 +10,10 @@ vi.mock("@sinclair/typebox", () => ({
   },
 }));
 
-vi.mock("ajv", () => ({
-  default: class MockAjv {
+vi.mock("ajv", () => {
+  class MockAjv {
+    errors?: Array<{ instancePath: string; message: string }>;
+
     compile(schema: unknown) {
       return (value: unknown) => {
         if (
@@ -22,19 +24,19 @@ vi.mock("ajv", () => ({
             "string"
         ) {
           const ok = typeof (value as { foo?: unknown })?.foo === "string";
-          (this as { errors?: Array<{ instancePath: string; message: string }> }).errors = ok
-            ? undefined
-            : [{ instancePath: "/foo", message: "must be string" }];
+          this.errors = ok ? undefined : [{ instancePath: "/foo", message: "must be string" }];
           return ok;
         }
-        (this as { errors?: Array<{ instancePath: string; message: string }> }).errors = undefined;
+        this.errors = undefined;
         return true;
       };
     }
+  }
 
-    errors?: Array<{ instancePath: string; message: string }>;
-  },
-}));
+  return {
+    default: MockAjv,
+  };
+});
 
 vi.mock("../api.js", () => ({
   formatXHighModelHint: () => "provider models that advertise xhigh reasoning",
