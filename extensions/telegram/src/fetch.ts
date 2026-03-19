@@ -453,12 +453,12 @@ function createTelegramTransportAttempts(params: {
   }
 
   const fallbackIpPolicy: PinnedDispatcherPolicy = {
-    ...fallbackPolicy,
+    ...(fallbackPolicy as Record<string, unknown>),
     pinnedHostname: {
       hostname: TELEGRAM_API_HOSTNAME,
       addresses: [...TELEGRAM_FALLBACK_IPS],
     },
-  };
+  } as PinnedDispatcherPolicy;
   let fallbackIpDispatcher: TelegramDispatcher | null = null;
   attempts.push({
     createDispatcher: () => {

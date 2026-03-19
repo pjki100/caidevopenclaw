@@ -10,6 +10,7 @@ vi.mock("../../../../src/media/fetch.js", () => ({
 }));
 
 vi.mock("../../../../src/media/store.js", () => ({
+  MEDIA_MAX_BYTES: 5 * 1024 * 1024,
   saveMediaBuffer: (...args: unknown[]) => saveMediaBuffer(...args),
 }));
 

@@ -196,7 +196,9 @@ vi.mock("openclaw/plugin-sdk/config-runtime", async (importOriginal) => {
 });
 
 vi.mock("openclaw/plugin-sdk/reply-runtime", () => ({
+  DEFAULT_GROUP_HISTORY_LIMIT: 50,
   getReplyFromConfig: (...args: unknown[]) => slackTestState.replyMock(...args),
+  resolveTextChunkLimit: () => 4000,
 }));
 
 vi.mock("./resolve-channels.js", () => ({
